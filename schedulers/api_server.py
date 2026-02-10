@@ -1,24 +1,4 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-ProxyPool - 高效代理池管理工具
-Copyright (C) 2025  李明达
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
-Contact: lmd101212@outlook.com
-"""
 
 import json
 import asyncio
@@ -40,7 +20,7 @@ import os
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -50,7 +30,7 @@ logger = logging.getLogger(__name__)
 class DatabaseManager:
     """数据库管理器"""
 
-    def __init__(self, db_path="proxies.db"):
+    def __init__(self, db_path="./data/proxies.db"):
         self.db_path = db_path
         self._init_db()
 
@@ -164,42 +144,42 @@ class ProxyPoolManager:
                     ''')
 
                     for row in cursor.fetchall():
-                        proxy = row['proxy']
-                        score = row['score']
+                        proxy = row["proxy"]
+                        score = row["score"]
 
                         # 构建info字典
                         info = {
-                            "types": json.loads(row['types']) if row['types'] else [],
+                            "types": json.loads(row["types"]) if row["types"] else [],
                             "support": {
-                                "china": bool(row['support_china']),
-                                "international": bool(row['support_international'])
+                                "china": bool(row["support_china"]),
+                                "international": bool(row["support_international"])
                             },
-                            "transparent": bool(row['transparent']),
-                            "detected_ip": row['detected_ip'],
+                            "transparent": bool(row["transparent"]),
+                            "detected_ip": row["detected_ip"],
                             "location": {
-                                "city": row['city'],
-                                "region": row['region'],
-                                "country": row['country'],
-                                "loc": row['loc'],
-                                "org": row['org'],
-                                "postal": row['postal'],
-                                "timezone": row['timezone']
+                                "city": row["city"],
+                                "region": row["region"],
+                                "country": row["country"],
+                                "loc": row["loc"],
+                                "org": row["org"],
+                                "postal": row["postal"],
+                                "timezone": row["timezone"]
                             },
                             "browser": {
-                                "valid": bool(row['browser_valid']),
-                                "check_date": row['browser_check_date'],
-                                "response_time": row['browser_response_time']
+                                "valid": bool(row["browser_valid"]),
+                                "check_date": row["browser_check_date"],
+                                "response_time": row["browser_response_time"]
                             },
                             "security": {
-                                "dns_hijacking": row['dns_hijacking'],
-                                "ssl_valid": row['ssl_valid'],
-                                "malicious_content": row['malicious_content'],
-                                "check_date": row['security_check_date']
+                                "dns_hijacking": row["dns_hijacking"],
+                                "ssl_valid": row["ssl_valid"],
+                                "malicious_content": row["malicious_content"],
+                                "check_date": row["security_check_date"]
                             },
                             "performance": {
-                                "avg_response_time": row['avg_response_time'],
-                                "success_rate": row['success_rate'],
-                                "last_checked": row['last_checked']
+                                "avg_response_time": row["avg_response_time"],
+                                "success_rate": row["success_rate"],
+                                "last_checked": row["last_checked"]
                             }
                         }
 
@@ -219,10 +199,10 @@ class ProxyPoolManager:
                         if status_row:
                             self.status[proxy] = ProxyStatus(
                                 proxy=proxy,
-                                status=status_row['status'],
-                                task_id=status_row['task_id'],
-                                acquire_time=status_row['acquire_time'],
-                                heartbeat_time=status_row['heartbeat_time']
+                                status=status_row["status"],
+                                task_id=status_row["task_id"],
+                                acquire_time=status_row["acquire_time"],
+                                heartbeat_time=status_row["heartbeat_time"]
                             )
                         else:
                             self.status[proxy] = ProxyStatus(
@@ -290,11 +270,11 @@ class ProxyPoolManager:
                         return
 
                     # 更新分数
-                    current_score = row['score']
+                    current_score = row["score"]
                     new_score = max(0, min(100, current_score + score_delta))
 
                     # 更新成功率
-                    current_success = row['success_rate']
+                    current_success = row["success_rate"]
                     if score_delta > 0:
                         new_success = min(1.0, round(current_success + 0.1, 2))
                     else:
@@ -303,7 +283,7 @@ class ProxyPoolManager:
                     logger.info(f"代理 {proxy} 成功率 {current_success:.2f} -> {new_success:.2f}")
 
                     # 更新平均响应时间（如果有response_time）
-                    current_avg = row['avg_response_time']
+                    current_avg = row["avg_response_time"]
                     if response_time is not None:
                         new_avg = (current_avg * 0.7 + response_time * 0.3)
                     else:
@@ -544,7 +524,7 @@ class ProxyPoolManager:
 
                     # 获取要删除的代理列表
                     cursor.execute("SELECT proxy FROM proxies WHERE score <= 0")
-                    dead_proxies = [row['proxy'] for row in cursor.fetchall()]
+                    dead_proxies = [row["proxy"] for row in cursor.fetchall()]
 
                     # 删除0分代理
                     cursor.execute("DELETE FROM proxies WHERE score <= 0")
@@ -619,14 +599,14 @@ class ProxyPoolManager:
 # 全局代理池实例
 proxy_pool: Optional[ProxyPoolManager] = None
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     global proxy_pool
 
-    db_path = os.path.join(BASE_DIR, "proxies.db")
+    db_path = os.path.join(BASE_DIR, "data/proxies.db")
 
     # 启动时
     proxy_pool = ProxyPoolManager(db_path)
@@ -643,8 +623,6 @@ async def lifespan(app: FastAPI):
     except asyncio.CancelledError:
         pass
 
-
-# 在 api.py 的 run_background_tasks 函数中修改
 async def run_background_tasks():
     """运行后台任务"""
     cleanup_counter = 0
@@ -697,6 +675,7 @@ async def run_background_tasks():
             await asyncio.sleep(60)
 
 
+
 # 创建FastAPI应用
 app = FastAPI(title="代理池API", lifespan=lifespan)
 
@@ -716,7 +695,9 @@ async def root():
     """从文件加载管理界面"""
     # 定义HTML文件路径
     html_file = "data/web/index.html"
-    html_file_path = os.path.join(os.path.dirname(__file__), html_file)
+    html_file_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), html_file)
+
+    print(html_file_path)
 
     # 检查文件是否存在
     if not os.path.exists(html_file_path):
@@ -879,7 +860,6 @@ async def health_check():
         "timestamp": datetime.now().isoformat(),
         "proxies_loaded": proxy_pool.stats["total"] if proxy_pool else 0
     }
-
 def load_settings():
     """加载端口"""
     try:
@@ -889,8 +869,8 @@ def load_settings():
     except:
         return "0.0.0.0", 8000
 
-
-if __name__ == "__main__":
+def api_main():
+    """主函数"""
     """
     Uvicorn 是一个基于 asyncio 开发的轻量级高效 ASGI（Asynchronous Server Gateway Interface）服务器，
     底层依赖 uvloop 和 httptools，能够显著提升 Python 异步 Web 应用的性能。它支持 HTTP/1.1、WebSocket、
@@ -901,9 +881,12 @@ if __name__ == "__main__":
     print(f"http://{host}:{port}")
 
     uvicorn.run(
-        "api:app",
+        "schedulers.api_server:app",
         host=host,
         port=port,
         reload=True,
         log_level="info"
     )
+
+if __name__ == '__main__':
+    api_main()
