@@ -38,8 +38,8 @@
     "timeout_browser": 30,
     "max_workers": 300,
     "max_score": 100,
-    "own_ip": "27.197.43.148",
-    "number_of_items_per_row": 5
+    "own_ip": "119.177.234.180",
+    "number_of_items_per_row": 15
   },
   "interrupt": {
     "interrupt_dir": "../ProxyPool/interrupt",
