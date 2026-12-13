@@ -29,3 +29,4 @@ text/
 cs.py
 db_init.py
 interrupt/
+*.db
