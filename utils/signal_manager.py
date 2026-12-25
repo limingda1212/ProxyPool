@@ -55,7 +55,6 @@ class SignalManager:
             print(f"[warning] 信号注册失败: {e}")
 
         cls._is_registered = True
-        print("[info] 中断信号处理器已注册")
 
     @classmethod
     def is_interrupted(cls) -> bool:

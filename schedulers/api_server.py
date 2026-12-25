@@ -23,8 +23,16 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
+def load_db_file():
+    """获取db文件位置"""
+    try:
+        with open("data/config.json", "r", encoding="utf-8") as f:
+            config = json.loads(f.read())
+        return config.get("main",{"db_file": "./data/proxies.db"}).get("db_file")
+    except:
+        return "./data/proxies.db"
 
-
+db_file = load_db_file()
 # === 数据结构定义 ===
 
 class DatabaseManager:
@@ -96,7 +104,6 @@ class ReleaseRequest(BaseModel):
 class HealthCheckRequest(BaseModel):
     proxy: str
     task_id: str
-# ===      ===
 
 class ProxyPoolManager:
     def __init__(self, db_path: str):
@@ -606,7 +613,8 @@ async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     global proxy_pool
 
-    db_path = os.path.join(BASE_DIR, "data/proxies.db")
+    db_path = os.path.join(BASE_DIR, db_file)
+    # print(db_path)
 
     # 启动时
     proxy_pool = ProxyPoolManager(db_path)
@@ -860,6 +868,7 @@ async def health_check():
         "timestamp": datetime.now().isoformat(),
         "proxies_loaded": proxy_pool.stats["total"] if proxy_pool else 0
     }
+
 def load_settings():
     """加载端口"""
     try:

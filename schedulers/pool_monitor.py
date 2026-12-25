@@ -12,6 +12,7 @@ class PoolMonitor:
     # 显示代理池状态(按类型、分数、支持范围和透明代理等统计)
     def show_proxy_pool_status(self):
         """显示代理池状态"""
+        print("查询数据库ing...")
         proxies, proxy_info = self.database.load_proxies_from_db()
         total = len(proxies)
 
@@ -119,7 +120,7 @@ class PoolMonitor:
         while len(transparent_items) < max_lines:
             transparent_items.append("")
 
-        print("\n统计概览:")
+        print("\n========================================  统计概览  ========================================")
         print("支持范围统计".ljust(30) + "浏览器验证统计".ljust(30) + "透明代理统计")
         print("-" * 90)
 
@@ -132,7 +133,7 @@ class PoolMonitor:
             print(f"{support_line}{browser_line}{transparent_line}")
 
         # 打印安全验证统计
-        print("\n安全验证统计:")
+        print("\n========================================安全验证统计========================================")
         print("  DNS劫持通过: {} | SSL有效: {} | 恶意内容通过: {} | 数据完整性通过: {} | 行为分析通过: {}".format(
             security_passed["dns_hijacking"],
             security_passed["ssl_valid"],
@@ -141,6 +142,7 @@ class PoolMonitor:
             security_passed["behavior_analysis"]
         ))
 
+        print("\n========================================代理稳定评分========================================")
         # 按类型显示分数分布
         for proxy_type, proxy_list in type_groups.items():
             type_count = len(proxy_list)
@@ -164,7 +166,7 @@ class PoolMonitor:
                 for score, count in row_items:
                     # 计算所需的间距，使对齐更美观
                     score_len = len(f"{score}")
-                    count_len = len(f"{count}")
+                    # count_len = len(f"{count}")
                     # 格式化字符串：左对齐分数，右对齐数量
                     row_parts.append(f"{score}分:{count:>{6 - score_len}}个")
 
@@ -173,3 +175,4 @@ class PoolMonitor:
 
         print("=" * 40)
         print(f"总计: {total} 个代理")
+        input("回车返回")

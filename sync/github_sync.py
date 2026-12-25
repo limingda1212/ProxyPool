@@ -17,7 +17,10 @@ class GithubSync:
     # 从GitHub下载代理池并合并到本地数据库"
     def download_from_github(self):
         """从GitHub下载代理池并合并到本地数据库"""
-        print("\n[start] 开始从GitHub下载代理池...")
+        timeout = 15   # 默认超时
+
+        print(f"\n[start] 开始从GitHub下载代理池...|超时设定[{timeout}s]")
+
 
         default_url = "https://raw.githubusercontent.com/LiMingda-101212/Proxy-Pool-Actions/refs/heads/main/proxies.csv"
         github_url = self.config.get("github.down_url", default_url)
@@ -25,7 +28,7 @@ class GithubSync:
 
         try:
             # 下载GitHub上的代理池
-            response = requests.get(github_url, timeout=30)
+            response = requests.get(github_url, timeout=timeout)
             if response.status_code != 200:
                 print(f"[failed] 下载失败，状态码: {response.status_code}")
                 return

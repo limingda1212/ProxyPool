@@ -35,7 +35,6 @@
 - **异步验证**：多进程异步验证，支持并发
 - **SQLite存储**：轻量级数据库，完整代理信息记录
 - **Web API**：提供RESTful API接口
-- **跨平台**：支持Windows/macOS/Linux
 
 ---
 
@@ -43,12 +42,12 @@
 
 本项目包含两部分,分别为`部署在本地的完全版代码`和`云端公开仓库的actions自动管理代码`
 
-**注意:云端代码已经放入本仓库的cloud_deployment文件夹下**
+**注意:actions代码已经放入本仓库的cloud_deployment文件夹下**
 
 ```
 ProxyPool
 
-├── <云端 Github Actions> Proxy-Pool-Actions/
+├── <Github Actions> Proxy-Pool-Actions/    # github actions爬虫部署
 │      ├── actions_main.py
 │      ├── proxies.csv
 │      ├── README.md
@@ -102,6 +101,7 @@ ProxyPool
         │
         ├── data/                     # 数据文件
         │   ├── config.json          # 配置文件
+        │   ├── proxies.db          # 数据库文件
         │   ├── settings.py          # 数据存储
         │   └── web/                 # 网页文件
         │       └── index.html
@@ -155,17 +155,18 @@ pip install -r requirements.txt
 ```bash
 # 运行主程序
 python main.py
-# 或
+# or
 python3 main.py
 ```
 
-项目自带必要的配置文件和数据库。
+第一次使用项目需要初始化数据库。
+- 代码将自动完成初始化任务
 
 ---
 
-###  ☁️ 云端部署
+###  ☁️ Github Actions爬虫部署
 
-为了自动维护代理池，建议部署云端GitHub Actions：
+为了自动维护代理池，建议部署代码到GitHub Actions：
 
 #### 部署步骤
 
@@ -175,7 +176,7 @@ python3 main.py
    mkdir Proxy-Pool-Actions
    cd Proxy-Pool-Actions
    
-   # 复制云端部署文件
+   # 复制actions部署文件
    cp -r ../ProxyPool/cloud_deployment/* .
    
    # 初始化Git仓库
@@ -201,6 +202,7 @@ python3 main.py
 - **🕐 爬取新代理**：每天北京时间10-12点运行
 - **🔄 更新现有代理**：每天北京时间13-15点运行
 
+本仓库爬虫状态：
 ![Actions状态](https://github.com/LiMingda-101212/Proxy-Pool-Actions/actions/workflows/Crawl-and-verify-new-proxies.yml/badge.svg)
 ![Actions状态](https://github.com/LiMingda-101212/Proxy-Pool-Actions/actions/workflows/Update-existing-proxies.yml/badge.svg)
 
@@ -254,8 +256,7 @@ python3 main.py
    - 设置GitHub Token
    - 调整验证参数
 
-
-**备注:云端和本地同步的功能需要token,请在设置功能(setting)中添加**
+**备注:github actions和本地同步的功能需要token,请自行部署并在设置功能(setting)中添加**
 
 ---
 
@@ -266,7 +267,6 @@ python3 main.py
 `github actions代理自动管理`
 
 负责与开发者本地代理池对接,由于actions耗时长,所以建议放在一个[公开仓库<点这里查看本项目使用的云端仓库>](https://github.com/LiMingda-101212/Proxy-Pool-Actions)内
-
 
 #### Workflows工作流
 
@@ -400,11 +400,13 @@ proxy_usage 使用记录表:
     本版本主代码代理池格式: 代理,分数,代理信息dict
 <V1.1.0> 2025-12-20 : 将程序改为标准代理池,添加了api运行入口,开放多个url用于不同用途的调用.为了防止一个代理在不同爬虫被多次使用,使用了代理状态,未调用时"idle",调用获取会使状态变为"busy",失败会变为"dead"并很快会被清理.
 <V1.2.0> 2025-12-21 : 将代理池迁移到SQLite中,围绕数据库进行了改动
-<V2.0.0> 2026-01-11 : 将一个main文件分成多个模块,分别实现不同功能
+<V2.0.0> 2026-01-11 : 将一个main文件分成多个文件,分别实现不同功能
 <V2.1.0> 2026-02-12 : 将验证服务改成国际和国内的204服务
 <V2.1.1> 2026-02-13 : 项目改名叫ProxyPool(原名Proxy-Pool),版本号改用标准X.Y.Z格式
 <V2.2.0> 2026-02-21 : 完善代理安全性验证,补全代理池数据库的缺少列(data_integrity和behavior_analysis),代理安全性验证已可用,
     提取功能添加安全性验证通过数量约束项,查看代理池状态功能添加安全性验证各项通过数量统计,并对数据库操作代码进行优化
+<V2.2.1> 2026-03-08 : 移动并完善show功能
+<V2.2.2> 2026-12-25 : 完善数据库初始化处理，优化命令行交互，为减小github仓库大小删除了历史提交的数据库db文件
 ```
 
 ### (云端 actions_main.py)

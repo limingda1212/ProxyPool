@@ -518,6 +518,7 @@ class ChangeConfig:
                         print(f"  {key}: {value}")
             else:
                 print(f"  {values}")
+        input("回车返回")
 
     # 重置配置到默认值
     def reset_to_defaults(self):

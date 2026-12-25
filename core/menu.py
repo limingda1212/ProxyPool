@@ -41,12 +41,12 @@ class MainMenu:
         """运行主菜单"""
         while True:
             self.show_main_menu()
-            choice = input("[input] 选择：").strip()
+            choice = input("[输入数字编号或指定内容] input：").strip()
             self.handle_choice(choice)
 
     def show_main_menu(self):
         """显示主菜单"""
-        print(f"""
+        print(f"""========================================================
 [choice] 功能:
     1: 加载并验证新代理 (成功后添加到代理池)
     2: 检验并更新已有代理 (更新代理池代理分数)
@@ -93,6 +93,7 @@ class MainMenu:
         本程序不提供任何担保，在法律允许的最大范围内。
         详细条款请参考GNU通用公共许可证第15、16条。
         """)
+        input("回车返回")
 
     def show_conditions(self):
         """显示再分发条件（GPL要求）"""
@@ -103,6 +104,7 @@ class MainMenu:
         3. 修改后的版本必须以相同许可证发布
         完整条款请查看GNU通用公共许可证。
         """)
+        input("回车返回")
 
     # 加载并验证菜单
     def validate_new_proxies_menu(self):
@@ -621,7 +623,7 @@ class MainMenu:
         else:
             return
 
-    # 0分代理清理
+    # 手动0分代理清理
     def cleanup_zero_score_menu(self):
         self.database.cleanup_zero_score_proxies()    # 不用选择
 
@@ -659,7 +661,6 @@ class MainMenu:
                 print("[INFO] 返回上级菜单")
                 break
 
-
     # 帮助菜单
     def help_menu(self):
         """帮助菜单"""
@@ -680,6 +681,7 @@ class MainMenu:
             print(f"{INFO}")
             print(f"{INTRODUCTION}")
             print(f"代理池({self.config.get("main.db_file","./data/proxies.db")})")
+            input("回车返回")
 
         elif choice == "2":
             print("开始之前,需要确保已经完善python环境,推荐使用虚拟环境(venv)")
@@ -701,7 +703,7 @@ class MainMenu:
                 time.sleep(2)
                 self.validate_existing_proxies_menu()
 
-            i = input("需不需要看看自己的成果,展示当前代理池状态(输入任意内容后回车表示需要,直接回车跳过):")
+            i = input("需不需要看看成果,展示当前代理池状态(输入任意内容后回车表示需要,直接回车跳过):")
             if i:
                 self.show_proxy_pool_status_menu()
 

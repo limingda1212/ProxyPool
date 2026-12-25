@@ -371,3 +371,128 @@ class DatabaseManager:
         finally:
             if conn:
                 conn.close()
+
+"""
+代理池数据库初始化
+规则：
+    路径已存在（且是一个有效的 SQLite 库） -> 什么都不做
+    路径不存在 / 是 0 字节空文件        -> 按现有结构新建一个空库
+"""
+SCHEMA_SQL = [
+    # 1) 代理主表
+    """
+    CREATE TABLE IF NOT EXISTS proxies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        proxy TEXT UNIQUE NOT NULL,
+        score INTEGER DEFAULT 50,
+        types TEXT,
+        support_china BOOLEAN DEFAULT 0,
+        support_international BOOLEAN DEFAULT 0,
+        transparent BOOLEAN DEFAULT 0,
+        detected_ip TEXT,
+        city TEXT,
+        region TEXT,
+        country TEXT,
+        loc TEXT,
+        org TEXT,
+        postal TEXT,
+        timezone TEXT,
+        browser_valid BOOLEAN DEFAULT 0,
+        browser_check_date TEXT,
+        browser_response_time REAL DEFAULT -1,
+        dns_hijacking TEXT,
+        ssl_valid TEXT,
+        malicious_content TEXT,
+        data_integrity TEXT,
+        behavior_analysis TEXT,
+        security_check_date TEXT,
+        avg_response_time REAL DEFAULT 0,
+        success_rate REAL DEFAULT 0.0,
+        last_checked TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    # 2) 代理实时状态表（被占用 / 任务绑定 / 心跳）
+    """
+    CREATE TABLE IF NOT EXISTS proxy_status (
+        proxy TEXT PRIMARY KEY,
+        status TEXT DEFAULT 'idle',  -- idle / busy / dead
+        task_id TEXT,
+        acquire_time REAL,
+        heartbeat_time REAL,
+        FOREIGN KEY (proxy) REFERENCES proxies(proxy) ON DELETE CASCADE
+    )
+    """,
+    # 3) 使用记录表（每次任务的成败、耗时、评分变化）
+    """
+    CREATE TABLE IF NOT EXISTS proxy_usage (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        proxy TEXT,
+        task_id TEXT,
+        start_time REAL,
+        end_time REAL,
+        success BOOLEAN,
+        response_time REAL,
+        score_change INTEGER,
+        FOREIGN KEY (proxy) REFERENCES proxies(proxy) ON DELETE CASCADE
+    )
+    """,
+    # 4) 索引
+    "CREATE INDEX IF NOT EXISTS idx_proxy ON proxies (proxy)",
+    "CREATE INDEX IF NOT EXISTS idx_score ON proxies (score)",
+    "CREATE INDEX IF NOT EXISTS idx_types ON proxies (types)",
+    "CREATE INDEX IF NOT EXISTS idx_status ON proxy_status(status)",
+    "CREATE INDEX IF NOT EXISTS idx_heartbeat ON proxy_status(heartbeat_time)",
+]
+
+EXPECTED_TABLES = {"proxies", "proxy_status", "proxy_usage"}
+
+
+def _tables(conn: sqlite3.Connection) -> set[str]:
+    rows = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+    ).fetchall()
+    return {r[0] for r in rows}
+
+
+def ensure_database(db_path: str = "./data/proxies.db") -> bool:
+    """
+    确保数据库存在。
+
+    :param db_path: 数据库文件路径（相对或绝对均可）
+    :return: True  = 本次新建了数据库
+             False = 数据库已存在，未做任何操作
+    """
+    db_path = os.path.abspath(os.path.expanduser(db_path))
+
+    # 文件存在且非空 -> 视为已初始化，直接返回
+    if os.path.exists(db_path) and os.path.getsize(db_path) > 0:
+        # 可选校验：能打开、核心表齐备就认为正常，不修改数据
+        try:
+            with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
+                missing = EXPECTED_TABLES - _tables(conn)
+            if not missing:
+                return False
+            # 文件在但表缺失（比如上次建库中断），继续往下补建
+            print(f"\n[db] 检测到 {db_path} 缺少表 {missing}，将补建缺失结构")
+        except sqlite3.DatabaseError as e:
+            raise RuntimeError(f"\n{db_path} 不是有效的 SQLite 数据库：{e}") from e
+
+    # 不存在 -> 建父目录 + 建库建表
+    parent = os.path.dirname(db_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = DELETE")
+        conn.execute("PRAGMA page_size = 4096")
+        with conn:  # 事务：要么全部成功，要么回滚
+            for sql in SCHEMA_SQL:
+                conn.execute(sql)
+        print(f"已新建数据库：{db_path}",end="")
+    finally:
+        conn.close()
+    return True

@@ -30,3 +30,4 @@ cs.py
 db_init.py
 interrupt/
 *.db
+data/proxies.zip

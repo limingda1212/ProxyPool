@@ -2,6 +2,10 @@
 
 ---
 
+[中文版 | README in Chinese (click here)](./README.md)
+
+---
+
 `Proxy Pool Management Project`
 
 A comprehensive proxy pool management system supporting proxy collection, validation, management, security checks, and automated maintenance.
@@ -28,10 +32,9 @@ A comprehensive proxy pool management system supporting proxy collection, valida
 
 #### 🔧 Technical Features
 -   **Multi-protocol Support**: HTTP/HTTPS/SOCKS4/SOCKS5.
--   **Asynchronous Validation**: High-performance asynchronous validation with concurrency support.
--   **SQLite Storage**: Lightweight database for storing complete proxy information.
+-   **Asynchronous Validation**: Multi-process asynchronous validation with concurrency support.
+-   **SQLite Storage**: Lightweight database with complete proxy information records.
 -   **Web API**: Provides RESTful API endpoints.
--   **Cross-platform**: Supports Windows/macOS/Linux.
 
 ---
 
@@ -39,12 +42,12 @@ A comprehensive proxy pool management system supporting proxy collection, valida
 
 This project consists of two parts: the `complete code deployed locally` and the `automated management code for cloud Actions in a public repository`.
 
-**Note: The cloud code has been placed in the `cloud_deployment` folder of this repository.**
+**Note: The Actions code has been placed in the `cloud_deployment` folder of this repository.**
 
 ```
 ProxyPool
 
-├── <Cloud GitHub Actions> Proxy-Pool-Actions/
+├── <Github Actions> Proxy-Pool-Actions/    # GitHub Actions crawler deployment
 │      ├── actions_main.py
 │      ├── proxies.csv
 │      ├── README.md
@@ -54,7 +57,7 @@ ProxyPool
 │                      ├── Crawl-and-verify-new-proxies.yml
 │                      └── Update-existing-proxies.yml
 │
-├── <Local> ProxyPool/
+└── <Local> ProxyPool/
         ├── main.py                    # Main entry point
         │
         ├── core/                      # Core modules
@@ -98,6 +101,7 @@ ProxyPool
         │
         ├── data/                      # Data files
         │   ├── config.json           # Configuration file
+        │   ├── proxies.db            # Database file
         │   ├── settings.py           # Data storage
         │   └── web/                  # Web files
         │       └── index.html
@@ -155,23 +159,24 @@ python main.py
 python3 main.py
 ```
 
-The project comes with necessary configuration files and database.
+The database needs to be initialized on first use.
+-   The code handles the initialization automatically.
 
 ---
 
-### ☁️ Cloud Deployment
+### ☁️ Github Actions Crawler Deployment
 
-To automate proxy pool maintenance, it is recommended to deploy the GitHub Actions:
+To automate proxy pool maintenance, it is recommended to deploy the code to GitHub Actions:
 
 #### Deployment Steps
 
-1.  **Create a new GitHub repository** (public recommended for unlimited runtime)
+1.  **Create a new GitHub repository** (public recommended, because public repositories have no runtime limit)
     ```bash
     # Create a new directory locally
     mkdir Proxy-Pool-Actions
     cd Proxy-Pool-Actions
     
-    # Copy cloud deployment files
+    # Copy the Actions deployment files
     cp -r ../ProxyPool/cloud_deployment/* .
     
     # Initialize Git repository
@@ -197,6 +202,7 @@ To automate proxy pool maintenance, it is recommended to deploy the GitHub Actio
 -   **🕐 Crawl New Proxies**: Runs daily between 10:00-12:00 Beijing Time.
 -   **🔄 Update Existing Proxies**: Runs daily between 13:00-15:00 Beijing Time.
 
+Crawler status of this repository:
 ![Actions Status](https://github.com/LiMingda-101212/Proxy-Pool-Actions/actions/workflows/Crawl-and-verify-new-proxies.yml/badge.svg)
 ![Actions Status](https://github.com/LiMingda-101212/Proxy-Pool-Actions/actions/workflows/Update-existing-proxies.yml/badge.svg)
 
@@ -250,7 +256,7 @@ To automate proxy pool maintenance, it is recommended to deploy the GitHub Actio
     -   Set GitHub Token.
     -   Adjust validation parameters.
 
-**Note: The synchronization feature between local and cloud requires a token. Please add it in the settings menu.**
+**Note: The GitHub Actions and local-cloud synchronization features require a token. Please deploy it yourself and add the token in the settings menu.**
 
 ---
 
@@ -280,16 +286,16 @@ Re-validate existing proxies
 `Automated proxy management`
 
 Implements relatively comprehensive functions:
--   1.  **Load and Validate New Proxies**: Load from crawlers (automatic crawling, optionally specify type) or local files (for manual addition, can choose type for speed or use slower auto-detection). Adds passing proxies to the pool. New proxies use auto-detected or specified type. Deduplication and invalid proxy filtering before validation to avoid wasted effort. Maximum score 100; new proxies passing either domestic or international 204 service get 98 points; invalid/error proxies get 0. Supports transparent proxy detection to identify IP-leaking proxies. Includes interruption recovery: if validation is interrupted, completed proxies are saved, incomplete ones are saved to an interrupt file for later resumption. Can fetch proxy info (city, ISP, etc.), skipping already known IPs.
--   2.  **Check and Update Existing Proxies**: Uses the type saved in the database for validation, checks domestic and international support. Successful validation for one (domestic/international) adds +1 point, success for both adds +2; invalid/error proxies lose 1 point, providing a clearer view of stability. Supports transparent proxy detection.
--   3.  **Browser Usability Validation**: Detects proxies usable in a real browser environment using Playwright.
+-   1.  **Load and Validate New Proxies**: Load from crawlers (automatic crawling, optionally specify type) or local files (for manual addition, can choose type for speed or use slower auto-detection). Adds passing proxies to the pool. New proxies use auto-detected or specified type. Deduplication and invalid proxy filtering before validation to avoid wasted effort. Maximum score 100; new proxies passing either `domestic 204 service` or `Google's 204 service` get 98 points; invalid/error proxies get 0. Supports transparent proxy detection to identify IP-leaking proxies. Includes interruption recovery: if validation is interrupted, completed proxies are saved, incomplete ones are saved to an interrupt file for later resumption. Can fetch proxy info (city, ISP, etc.), skipping already known IPs.
+-   2.  **Check and Update Existing Proxies**: Uses the last result type saved in the proxy pool file for validation, checks domestic and international support. Successful validation for one (domestic/international) adds +1 point, success for both adds +2; invalid/error proxies lose 1 point, providing a clearer view of stability. Supports transparent proxy detection to identify IP-leaking proxies.
+-   3.  **Browser Usability Validation**: Some proxies cannot be used in browsers (security issues); detects browser-usable proxies with `playwright`.
 -   4.  **Proxy Security Validation**: Checks proxy security.
--   5.  **Extract Proxies**: Extracts specified number of proxies, prioritizing high-score, stable ones. Allows filtering by type, supported region, transparency, and browser usability.
--   6.  **View Proxy Pool Status**: Shows total count, score distribution by type, supported regions, browser usability statistics, etc.
+-   5.  **Extract Proxies**: Extracts a specified number of proxies, prioritizing high-score, stable ones. Allows specifying type, supported region, transparency, and browser usability.
+-   6.  **View Proxy Pool Status**: Shows total proxy count, score distribution by type, supported regions, and browser usability statistics.
 -   7.  **Merge with GitHub Actions Maintained Pool**: Merges the locally maintained pool with the one on GitHub, converting the simplified cloud format to the detailed local format.
--   8.  **API Service**: Provides start and debug functions. Uses proxy statuses (`idle`, `busy`, `dead`) to prevent the same proxy from being used concurrently by different crawlers.
+-   8.  **API Service**: Provides start and debug functions. Uses proxy statuses (`idle`, `busy`, `dead`) to prevent the same proxy from being used concurrently by different crawlers: `idle` when not called, `busy` when acquired, and `dead` on failure (these are cleaned up soon after).
 -   9.  **Manually Clean 0-Score Proxies** from the database.
--   10. **Settings Menu**: Avoids manual editing of `config.json`.
+-   10. **Settings Menu**: Avoids manual editing of `config.json` every time.
 -   11. **Help Menu**: Provides help information.
 
 ### 🎯 Proxy Pool
@@ -300,13 +306,13 @@ Introduction to the Cloud Proxy Pool File (proxies.csv) - Stores basic info, por
 Type,Proxy:Port,Score,China,International,Transparent,DetectedIP
 
 💭 Detailed Description:
-Type -> Proxy type, supports http/socks
-Proxy:Port -> Proxy address and port
-Score -> Score (0-100), reflects stability
+Type -> Type, supports http/socks
+Proxy:Port -> Proxy and port (Proxy:Port)
+Score -> Score, 0-100, directly reflects proxy stability
 China -> Supports China (True/False), validated using a Chinese website (currently Baidu)
 International -> Supports International (True/False), validated using an international website (currently Google)
 Transparent -> Is it a transparent proxy (True/False), compared against the machine's real IP
-DetectedIP -> Detected IP address, can be unknown/ip/dict (sometimes detailed)
+DetectedIP -> Detected IP, unknown/ip/dict, sometimes very detailed
 ```
 
 Introduction to the Developer's Local Proxy Pool Database (SQLite: proxies.db) - Comprehensive information:
@@ -371,33 +377,44 @@ proxy_usage table:
 
 ```
 <V1.0.0> Dec 14, 2025 : ✅ Implemented:
-    ✳️1. Load and validate new proxies from web crawlers or local files. Added to pool after validation. Deduplication.
-    Score 98 for passing 204 check. Supports transparent proxy detection. Interruption recovery. Fetches IP info.
-    ✳️2. Check and update existing proxies using saved types. Score adjustments (+1/+2/-1). Transparent proxy detection. Interruption recovery.
-    ✳️3. Browser usability validation with Playwright. Interruption recovery.
-    ✳️4. Proxy security validation - Development started V1.0.0, implemented V2.2.0.
-    ✳️5. Extract proxies with filtering by type, region, transparency, browser usability.
-    ✳️6. View proxy pool status.
-    ✳️7. Merge with GitHub Actions maintained pool.
-    ✳️8. Settings menu.
-    ✳️9. Help menu.
-    This version's main code proxy pool format: proxy, score, proxy_info_dict
-<V1.1.0> Dec 20, 2025 : Refactored to standard proxy pool, added API entry, multiple URLs for different purposes. Added proxy statuses (idle/busy/dead).
-<V1.2.0> Dec 21, 2025 : Migrated proxy pool to SQLite, refactored code around database.
-<V2.0.0> Jan 11, 2026 : Split monolithic main file into multiple modules.
-<V2.1.0> Feb 12, 2026 : Changed validation services to international and domestic 204 services.
-<V2.1.1> Feb 13, 2026 : Project renamed to ProxyPool, versioning switched to standard X.Y.Z format.
-<V2.2.0> Feb 21, 2026 : Completed proxy security validation, added missing DB columns, security validation functional. Added security filter to extraction. Added security stats to status view. Optimized DB code.
+    ✳️1. Load and validate new proxies from web crawlers (automatic crawling, optionally specify type) or local files (for manual addition, can choose type for speed,
+    or use slower auto-detection), then add passing proxies to the proxy pool file. New proxies use auto-detected or specified type.
+    Deduplication and invalid proxy filtering before validation to avoid wasted effort.
+    Maximum score 100; new proxies passing either the international or the domestic 204 service get 98 points; invalid/error proxies get 0 (removed by the 0-score clean-up function).
+    Supports transparent proxy detection to identify IP-leaking proxies.
+    Includes interruption recovery: if validation is interrupted, completed proxies are saved to the proxy pool, incomplete ones are saved to an interrupt file, and validation can be resumed later.
+    Can fetch proxy info (city, ISP, etc.), skipping already known IPs.
+    ✳️2. Check and update the validity of proxies in the pool, using the Type saved in the proxy pool file as the validation type,
+    verifying domestic and international support. Each successful re-validation (domestic/international) adds +1 point, full success adds +2, invalid/error proxies lose 1 point, giving a clearer view of stability.
+    Supports transparent proxy detection to identify IP-leaking proxies.
+    Includes interruption recovery: if validation is interrupted, completed proxies are saved to the proxy pool, incomplete ones are saved to an interrupt file, and validation can be resumed later.
+    ✳️3. Browser usability validation, using playwright to detect proxy availability in a real browser environment, with interruption recovery for usable proxies.
+    ✳️4. Proxy security validation - development started in V1.0.0, implemented in V2.2.0.
+    ✳️5. Extract a specified number of proxies, prioritizing high-score, stable ones; can specify type, supported region, transparency, and browser usability.
+    ✳️6. View proxy pool status (total count, score distribution by type, supported regions, browser usability statistics).
+    ✳️7. Merge with the pool deployed on GitHub and maintained automatically by Actions, converting the simplified GitHub format to the detailed local format.
+    ✳️8. Settings menu, no need to edit config.json manually every time.
+    ✳️9. Help menu, provides help information.
+    Proxy pool format in this version: proxy, score, proxy_info_dict
+<V1.1.0> Dec 20, 2025 : Changed the program into a standard proxy pool, added an API entry point and opened multiple URLs for different purposes. To prevent a proxy from being used multiple times by different crawlers, proxy statuses were introduced: "idle" when not called, "busy" when acquired, and "dead" on failure (cleaned up soon after).
+<V1.2.0> Dec 21, 2025 : Migrated the proxy pool to SQLite and refactored the code around the database.
+<V2.0.0> Jan 11, 2026 : Split the single main file into multiple files, each implementing different functions.
+<V2.1.0> Feb 12, 2026 : Changed the validation services to international and domestic 204 services.
+<V2.1.1> Feb 13, 2026 : Project renamed to ProxyPool (formerly Proxy-Pool), versioning switched to the standard X.Y.Z format.
+<V2.2.0> Feb 21, 2026 : Improved proxy security validation, added the missing columns (data_integrity and behavior_analysis) to the proxy pool database. Security validation is now usable.
+    Added a security-validation pass-count constraint to extraction, added per-item security-validation statistics to the proxy pool status view, and optimized the database operation code.
+<V2.2.1> Mar 08, 2026 : Moved the show feature
+<V2.2.2> Dec 25, 2026 : Improved database initialization handling, optimized command-line interaction, and removed historically committed database (db) files to reduce the GitHub repository size.
 ```
 
 ### (Cloud Code actions_main.py)
 
-Implements basic crawling, validation, and re-validation functions.
+Implements basic crawling, validation, and re-validation of existing proxies.
 
 ```
-<V1.0.0 Adaptation> Dec 14, 2025 : Written based on main code. Crawling/validation and re-validation split into two workflows.
+<V1.0.0 Adaptation> Dec 14, 2025 : ✅ Written according to the main code; crawling-validation and re-validation are split into two Workflows.
     Cloud code format: Type,Proxy,Score,China,International,Transparent,DetectedIP
-<V2.1.0 Adaptation> Feb 12, 2026 : Changed validation services to international and domestic 204 services.
+<V2.1.0 Adaptation> Feb 12, 2026 : Changed the validation services to international and domestic 204 services.
 ```
 
 ---
